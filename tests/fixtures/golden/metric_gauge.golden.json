@@ -1,0 +1,151 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "application",
+            "value": {
+              "stringValue": "postgres"
+            }
+          },
+          {
+            "key": "availability_zone",
+            "value": {
+              "stringValue": "us-west-2d"
+            }
+          },
+          {
+            "key": "cloud.account.id",
+            "value": {
+              "stringValue": "123456789012"
+            }
+          },
+          {
+            "key": "cloud.availability_zone",
+            "value": {
+              "stringValue": "us-west-2d"
+            }
+          },
+          {
+            "key": "cloud.platform",
+            "value": {
+              "stringValue": "aws_ec2"
+            }
+          },
+          {
+            "key": "cloud.provider",
+            "value": {
+              "stringValue": "aws"
+            }
+          },
+          {
+            "key": "cloud.region",
+            "value": {
+              "stringValue": "us-west-2"
+            }
+          },
+          {
+            "key": "host.id",
+            "value": {
+              "stringValue": "i-0123456789abcdef0"
+            }
+          },
+          {
+            "key": "host.image.id",
+            "value": {
+              "stringValue": "ami-0123456789abcdef0"
+            }
+          },
+          {
+            "key": "host.ip",
+            "value": {
+              "arrayValue": {
+                "values": [
+                  {
+                    "stringValue": "192.0.2.20"
+                  },
+                  {
+                    "stringValue": "2001:db8::d:b"
+                  },
+                  {
+                    "stringValue": "fe80::1"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "key": "host.type",
+            "value": {
+              "stringValue": "m8g.medium"
+            }
+          },
+          {
+            "key": "host_ip",
+            "value": {
+              "arrayValue": {
+                "values": [
+                  {
+                    "stringValue": "192.0.2.20"
+                  },
+                  {
+                    "stringValue": "2001:db8::d:b"
+                  },
+                  {
+                    "stringValue": "fe80::1"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "key": "host_name",
+            "value": {
+              "stringValue": "examplehost0000000000000000"
+            }
+          },
+          {
+            "key": "instance",
+            "value": {
+              "stringValue": "i-0123456789abcdef0"
+            }
+          },
+          {
+            "key": "instance_id",
+            "value": {
+              "stringValue": "exampleinstance0000000000"
+            }
+          },
+          {
+            "key": "os.type",
+            "value": {
+              "stringValue": "linux"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver"
+          },
+          "metrics": [
+            {
+              "name": "duckdb_temp_size_bytes",
+              "gauge": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1783707204977939000",
+                    "startTimeUnixNano": "0",
+                    "asInt": "0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "application",
+            "value": {
+              "stringValue": "openflow"
+            }
+          },
+          {
+            "key": "cloud.service.provider",
+            "value": {
+              "stringValue": "snowflake"
+            }
+          },
+          {
+            "key": "deployment.version",
+            "value": {
+              "stringValue": "1.36.2"
+            }
+          },
+          {
+            "key": "openflow.dataplane.id",
+            "value": {
+              "stringValue": "11111111-1111-1111-1111-111111111111"
+            }
+          },
+          {
+            "key": "server.address",
+            "value": {
+              "stringValue": "192.0.2.9"
+            }
+          },
+          {
+            "key": "server.port",
+            "value": {
+              "stringValue": "8888"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "22222222-2222-2222-2222-222222222222"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "otelcol-k8s"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "stringValue": "0.129.0"
+            }
+          },
+          {
+            "key": "url.scheme",
+            "value": {
+              "stringValue": "http"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/collector/exporter/exporterhelper"
+          },
+          "metrics": [
+            {
+              "name": "otelcol_exporter_send_failed_log_records_total",
+              "description": "Number of log records in failed attempts to send to destination. [alpha]",
+              "sum": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1783707212951000000",
+                    "startTimeUnixNano": "1783221182953000000",
+                    "asDouble": 16.0,
+                    "attributes": [
+                      {
+                        "key": "exporter",
+                        "value": {
+                          "stringValue": "otlphttp/withbearertokenauth"
+                        }
+                      },
+                      {
+                        "key": "metricNameHash",
+                        "value": {
+                          "stringValue": "20499"
+                        }
+                      },
+                      {
+                        "key": "otel_scope_name",
+                        "value": {
+                          "stringValue": "go.opentelemetry.io/collector/exporter/exporterhelper"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "aggregationTemporality": 2,
+                "isMonotonic": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

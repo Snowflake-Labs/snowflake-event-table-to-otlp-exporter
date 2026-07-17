@@ -1,0 +1,17 @@
+[
+  {
+    "TIMESTAMP": "2026-07-10T18:13:28.878161",
+    "START_TIMESTAMP": null,
+    "OBSERVED_TIMESTAMP": "2026-07-10T18:13:28.908871",
+    "TRACE": null,
+    "RESOURCE": null,
+    "RESOURCE_ATTRIBUTES": "{\n  \"application\": \"openflow\",\n  \"cloud.service.provider\": \"snowflake\",\n  \"container.id\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n  \"container.image.name\": \"example-org-example-account.registry-internal.snowflakecomputing.com/snowflake/images/snowflake_images/snowflake-openflow/runtime-server\",\n  \"container.image.tag\": \"2025.10.23.16\",\n  \"deployment.version\": \"1.36.2\",\n  \"k8s.container.name\": \"example-server\",\n  \"k8s.container.restart_count\": \"0\",\n  \"k8s.namespace.name\": \"runtime-example\",\n  \"k8s.node.name\": \"node-192-0-2-1\",\n  \"k8s.pod.name\": \"example-0\",\n  \"k8s.pod.start_time\": \"2026-07-05T03:11:03Z\",\n  \"k8s.pod.uid\": \"00000000-0000-0000-0000-000000000000\",\n  \"openflow.dataplane.id\": \"11111111-1111-1111-1111-111111111111\"\n}",
+    "SCOPE": null,
+    "SCOPE_ATTRIBUTES": null,
+    "RECORD_TYPE": "LOG",
+    "RECORD": null,
+    "RECORD_ATTRIBUTES": "{\n  \"log.file.path\": \"/var/log/pods/runtime-example_example-0_00000000-0000-0000-0000-000000000000/example-server/0.log\",\n  \"log.iostream\": \"stdout\",\n  \"logtag\": \"F\"\n}",
+    "VALUE": "\"{\\\"timestamp\\\":1783707208878,\\\"nanoseconds\\\":878052803,\\\"level\\\":\\\"INFO\\\",\\\"threadName\\\":\\\"Heartbeat Monitor Thread-1\\\",\\\"loggerName\\\":\\\"org.apache.nifi.cluster.coordination.heartbeat.AbstractHeartbeatMonitor\\\",\\\"mdc\\\": {},\\\"formattedMessage\\\":\\\"Finished processing 1 heartbeats in 2693 nanos\\\",\\\"throwable\\\":null}\"",
+    "EXEMPLARS": null
+  }
+]

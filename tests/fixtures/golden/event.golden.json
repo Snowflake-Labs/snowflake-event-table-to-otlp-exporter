@@ -1,0 +1,121 @@
+{
+  "resourceLogs": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "snow.database.id",
+            "value": {
+              "intValue": "100001"
+            }
+          },
+          {
+            "key": "snow.database.name",
+            "value": {
+              "stringValue": "EXAMPLE_DB"
+            }
+          },
+          {
+            "key": "snow.executable.id",
+            "value": {
+              "intValue": "100003"
+            }
+          },
+          {
+            "key": "snow.executable.name",
+            "value": {
+              "stringValue": "I_METRICS"
+            }
+          },
+          {
+            "key": "snow.executable.type",
+            "value": {
+              "stringValue": "DYNAMIC_TABLE"
+            }
+          },
+          {
+            "key": "snow.owner.id",
+            "value": {
+              "intValue": "100004"
+            }
+          },
+          {
+            "key": "snow.owner.name",
+            "value": {
+              "stringValue": "ACCOUNTADMIN"
+            }
+          },
+          {
+            "key": "snow.owner.type",
+            "value": {
+              "stringValue": "ROLE"
+            }
+          },
+          {
+            "key": "snow.query.id",
+            "value": {
+              "stringValue": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "key": "snow.schema.id",
+            "value": {
+              "intValue": "100005"
+            }
+          },
+          {
+            "key": "snow.schema.name",
+            "value": {
+              "stringValue": "TELEMETRY"
+            }
+          },
+          {
+            "key": "snow.warehouse.id",
+            "value": {
+              "intValue": "100006"
+            }
+          },
+          {
+            "key": "snow.warehouse.name",
+            "value": {
+              "stringValue": "EXAMPLE_WH"
+            }
+          }
+        ]
+      },
+      "scopeLogs": [
+        {
+          "scope": {},
+          "logRecords": [
+            {
+              "severityText": "INFO",
+              "severityNumber": 9,
+              "timeUnixNano": "1783707192911266000",
+              "observedTimeUnixNano": "1783707192911266000",
+              "body": {
+                "kvlistValue": {
+                  "values": [
+                    {
+                      "key": "state",
+                      "value": {
+                        "stringValue": "SUCCEEDED"
+                      }
+                    }
+                  ]
+                }
+              },
+              "attributes": [
+                {
+                  "key": "event.name",
+                  "value": {
+                    "stringValue": "refresh.status"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

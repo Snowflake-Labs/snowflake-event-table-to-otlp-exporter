@@ -1,0 +1,62 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "worker"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "io.opentelemetry.sdk.metrics"
+          },
+          "metrics": [
+            {
+              "name": "job.duration",
+              "unit": "ms",
+              "summary": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1783707212951000000",
+                    "startTimeUnixNano": "1783221182953000000",
+                    "count": "1000",
+                    "sum": 52300.0,
+                    "flags": 0,
+                    "quantileValues": [
+                      {
+                        "quantile": 0.5,
+                        "value": 45.2
+                      },
+                      {
+                        "quantile": 0.9,
+                        "value": 98.7
+                      },
+                      {
+                        "quantile": 0.99,
+                        "value": 210.4
+                      }
+                    ],
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "default"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

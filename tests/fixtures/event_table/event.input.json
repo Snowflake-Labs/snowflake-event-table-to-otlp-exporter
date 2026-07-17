@@ -1,0 +1,17 @@
+[
+  {
+    "TIMESTAMP": "2026-07-10T18:13:12.911266",
+    "START_TIMESTAMP": null,
+    "OBSERVED_TIMESTAMP": "2026-07-10T18:13:12.911266",
+    "TRACE": "{\n  \"span_id\": \"34852243c5972fb8\",\n  \"trace_id\": \"01c59ec503d4a5153822d2bec9ae5105\"\n}",
+    "RESOURCE": null,
+    "RESOURCE_ATTRIBUTES": "{\n  \"snow.database.id\": 100001,\n  \"snow.database.name\": \"EXAMPLE_DB\",\n  \"snow.executable.id\": 100003,\n  \"snow.executable.name\": \"I_METRICS\",\n  \"snow.executable.type\": \"DYNAMIC_TABLE\",\n  \"snow.owner.id\": 100004,\n  \"snow.owner.name\": \"ACCOUNTADMIN\",\n  \"snow.owner.type\": \"ROLE\",\n  \"snow.query.id\": \"00000000-0000-0000-0000-000000000000\",\n  \"snow.schema.id\": 100005,\n  \"snow.schema.name\": \"TELEMETRY\",\n  \"snow.warehouse.id\": 100006,\n  \"snow.warehouse.name\": \"EXAMPLE_WH\"\n}",
+    "SCOPE": null,
+    "SCOPE_ATTRIBUTES": null,
+    "RECORD_TYPE": "EVENT",
+    "RECORD": "{\n  \"name\": \"refresh.status\",\n  \"severity_number\": 9,\n  \"severity_text\": \"INFO\"\n}",
+    "RECORD_ATTRIBUTES": null,
+    "VALUE": "{\n  \"state\": \"SUCCEEDED\"\n}",
+    "EXEMPLARS": null
+  }
+]

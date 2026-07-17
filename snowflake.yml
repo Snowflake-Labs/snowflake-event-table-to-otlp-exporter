@@ -1,0 +1,59 @@
+# Copyright 2026 Snowflake Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+# snow snowpark project for the et2otlp stored procedure (In-Snowflake deployment)
+#
+# This is the CLI-based deploy for the stored procedure. You must still create all
+# required supporting resources (roles + grants, network rule, EAI, etc).
+# For details see sql/10_snowpark_pre-deploy.sql and sql/15_snowpark_post-deploy.sql.
+#
+# Build + deploy:
+#   cp requirements.snowflake.txt requirements.txt   # Snow CLI reads requirements.txt
+#   snow snowpark build   --connection et2otlp_deploy --warehouse ET2OTLP_WH
+#   snow snowpark deploy  --connection et2otlp_deploy --warehouse ET2OTLP_WH
+#
+# The whole `src/et2otlp` package is uploaded as an artifact so the handler
+# `et2otlp.entrypoints.sproc_handler.main` resolves its imports.
+
+definition_version: '2'
+
+mixins:
+  snowpark_shared:
+    stage: ET2OTLP.KAFKA_EXPORT.ET2OTLP_DEPLOY
+    artifacts:
+      - src: src/
+        dest: et2otlp
+
+entities:
+  push_stream_to_kafka:
+    type: procedure
+    identifier:
+      name: PUSH_STREAM_TO_KAFKA
+      database: ET2OTLP
+      schema: KAFKA_EXPORT
+    handler: et2otlp.entrypoints.sproc_handler.main
+    runtime: "3.11"   # required by python-confluent-kafka 2.2.0 (latest on the Snowflake channel)
+    returns: string
+    signature:
+      - name: bootstrap_servers
+        type: string
+      - name: stream_name
+        type: string
+      - name: audit_table
+        type: string
+      - name: topic_prefix
+        type: string
+        default: ""
+      - name: security_protocol
+        type: string
+        default: "SASL_SSL"          # secure by default; pass PLAINTEXT only for a local/dev broker
+      - name: sasl_mechanism
+        type: string
+        default: ""
+    external_access_integrations:
+      - ET2OTLP_KAFKA_EAI
+    secrets:                         # required for the SASL_SSL default (handler reads 'kafka_cred')
+      kafka_cred: ET2OTLP.KAFKA_EXPORT.KAFKA_SASL_SECRET
+    meta:
+      use_mixins:
+        - snowpark_shared

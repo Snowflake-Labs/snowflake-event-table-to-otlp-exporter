@@ -1,0 +1,14 @@
+# Copyright 2026 Snowflake Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+# Exclude everything, then allowlist only what the Dockerfile COPYs.
+# This is safer than a blocklist: new dirs/files never accidentally enter
+# the build context. The Dockerfile needs:
+#   pyproject.toml, uv.lock, README.md, src/
+*
+
+# Allowlist
+!pyproject.toml
+!uv.lock
+!README.md
+!src/

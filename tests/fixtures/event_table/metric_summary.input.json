@@ -1,0 +1,17 @@
+[
+  {
+    "TIMESTAMP": "2026-07-10T18:13:32.951000",
+    "START_TIMESTAMP": "2026-07-05T03:13:02.953000",
+    "OBSERVED_TIMESTAMP": null,
+    "TRACE": null,
+    "RESOURCE": null,
+    "RESOURCE_ATTRIBUTES": "{\n  \"service.name\": \"worker\"\n}",
+    "SCOPE": "{\n  \"name\": \"io.opentelemetry.sdk.metrics\"\n}",
+    "SCOPE_ATTRIBUTES": null,
+    "RECORD_TYPE": "METRIC",
+    "RECORD": "{\n  \"metric\": {\n    \"name\": \"job.duration\",\n    \"unit\": \"ms\"\n  },\n  \"metric_type\": \"summary\"\n}",
+    "RECORD_ATTRIBUTES": "{\n  \"queue\": \"default\"\n}",
+    "VALUE": "{\n  \"count\": 1000,\n  \"sum\": 52300.0,\n  \"quantile_values\": [\n    {\"quantile\": 0.5, \"value\": 45.2},\n    {\"quantile\": 0.9, \"value\": 98.7},\n    {\"quantile\": 0.99, \"value\": 210.4}\n  ],\n  \"flags\": 0\n}",
+    "EXEMPLARS": null
+  }
+]

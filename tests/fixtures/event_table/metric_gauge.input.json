@@ -1,0 +1,17 @@
+[
+  {
+    "TIMESTAMP": "2026-07-10T18:13:24.977939",
+    "START_TIMESTAMP": "1970-01-01T00:00:00",
+    "OBSERVED_TIMESTAMP": null,
+    "TRACE": null,
+    "RESOURCE": null,
+    "RESOURCE_ATTRIBUTES": "{\n  \"application\": \"postgres\",\n  \"availability_zone\": \"us-west-2d\",\n  \"cloud.account.id\": \"123456789012\",\n  \"cloud.availability_zone\": \"us-west-2d\",\n  \"cloud.platform\": \"aws_ec2\",\n  \"cloud.provider\": \"aws\",\n  \"cloud.region\": \"us-west-2\",\n  \"host.id\": \"i-0123456789abcdef0\",\n  \"host.image.id\": \"ami-0123456789abcdef0\",\n  \"host.ip\": [\n    \"192.0.2.20\",\n    \"2001:db8::d:b\",\n    \"fe80::1\"\n  ],\n  \"host.type\": \"m8g.medium\",\n  \"host_ip\": [\n    \"192.0.2.20\",\n    \"2001:db8::d:b\",\n    \"fe80::1\"\n  ],\n  \"host_name\": \"examplehost0000000000000000\",\n  \"instance\": \"i-0123456789abcdef0\",\n  \"instance_id\": \"exampleinstance0000000000\",\n  \"os.type\": \"linux\"\n}",
+    "SCOPE": "{\n  \"name\": \"github.com/open-telemetry/opentelemetry-collector-contrib/receiver/sqlqueryreceiver\"\n}",
+    "SCOPE_ATTRIBUTES": null,
+    "RECORD_TYPE": "METRIC",
+    "RECORD": "{\n  \"metric\": {\n    \"name\": \"duckdb_temp_size_bytes\"\n  },\n  \"metric_type\": \"gauge\",\n  \"value_type\": \"INT\"\n}",
+    "RECORD_ATTRIBUTES": null,
+    "VALUE": "0",
+    "EXEMPLARS": null
+  }
+]

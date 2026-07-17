@@ -1,0 +1,17 @@
+[
+  {
+    "TIMESTAMP": "2026-07-10T18:13:24.149870",
+    "START_TIMESTAMP": null,
+    "OBSERVED_TIMESTAMP": null,
+    "TRACE": "{\n  \"span_id\": \"ca0430658c98eadc\",\n  \"trace_id\": \"01c59ec5c7a3252ee0656721d97724a7\"\n}",
+    "RESOURCE": null,
+    "RESOURCE_ATTRIBUTES": "{\n  \"db.user\": \"SYSTEM\",\n  \"snow.application.id\": 100002,\n  \"snow.application.name\": \"OBSERVE_FOR_SNOWFLAKE\",\n  \"snow.database.id\": 100001,\n  \"snow.database.name\": \"OBSERVE_FOR_SNOWFLAKE\",\n  \"snow.executable.id\": 100003,\n  \"snow.executable.name\": \"SEND_EVENT_TABLE_TO_OBSERVE(FQ_STREAM_NAME VARCHAR, FQ_TABLE_NAME VARCHAR):VARCHAR\",\n  \"snow.executable.runtime.version\": \"3.11\",\n  \"snow.executable.type\": \"PROCEDURE\",\n  \"snow.owner.id\": 100004,\n  \"snow.owner.name\": \"OBSERVE_FOR_SNOWFLAKE\",\n  \"snow.patch\": 26,\n  \"snow.query.id\": \"00000000-0000-0000-0000-000000000000\",\n  \"snow.schema.id\": 100005,\n  \"snow.schema.name\": \"PUBLIC\",\n  \"snow.session.id\": 100000000000007,\n  \"snow.session.role.primary.id\": 100004,\n  \"snow.session.role.primary.name\": \"OBSERVE_FOR_SNOWFLAKE\",\n  \"snow.user.id\": 0,\n  \"snow.version\": \"v0.1\",\n  \"snow.warehouse.id\": 100006,\n  \"snow.warehouse.name\": \"COMPUTE_SERVICE_WH_USER_TASKS_POOL_XSMALL_1\",\n  \"snow.worker.id\": 0,\n  \"telemetry.sdk.language\": \"python\"\n}",
+    "SCOPE": "{\n  \"name\": \"global\"\n}",
+    "SCOPE_ATTRIBUTES": null,
+    "RECORD_TYPE": "SPAN_EVENT",
+    "RECORD": "{\n  \"name\": \"send_event_table_to_observe_v2.end\"\n}",
+    "RECORD_ATTRIBUTES": "{\n  \"fq_table_name\": \"EXAMPLE_DB.TELEMETRY.EVENTS\",\n  \"snow.application.shared\": true,\n  \"total_row_count\": 2612\n}",
+    "VALUE": null,
+    "EXEMPLARS": null
+  }
+]

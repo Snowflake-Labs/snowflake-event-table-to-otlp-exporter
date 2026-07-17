@@ -1,0 +1,17 @@
+[
+  {
+    "TIMESTAMP": "2026-07-10T18:13:24.154017",
+    "START_TIMESTAMP": "2026-07-10T18:13:11.563662",
+    "OBSERVED_TIMESTAMP": null,
+    "TRACE": "{\n  \"span_id\": \"00f067aa0ba902b7\",\n  \"trace_id\": \"4bf92f3577b34da6a3ce929d0e0e4736\"\n}",
+    "RESOURCE": null,
+    "RESOURCE_ATTRIBUTES": "{\n  \"service.name\": \"checkout\"\n}",
+    "SCOPE": "{\n  \"name\": \"my-lib\",\n  \"version\": \"1.0\"\n}",
+    "SCOPE_ATTRIBUTES": "{\n  \"env\": \"prod\"\n}",
+    "RECORD_TYPE": "SPAN",
+    "RECORD": "{\n  \"kind\": \"SPAN_KIND_SERVER\",\n  \"name\": \"POST /checkout\",\n  \"parent_span_id\": \"a2fb4a1d1a96d312\",\n  \"trace_state\": \"rojo=00f067aa0ba902b7\",\n  \"status\": {\n    \"code\": \"STATUS_CODE_ERROR\",\n    \"message\": \"upstream timeout\"\n  },\n  \"dropped_attributes_count\": 2,\n  \"dropped_events_count\": 1,\n  \"dropped_links_count\": 3,\n  \"links\": [\n    {\n      \"trace_id\": \"3ce929d04bf92f3577b34da6a3ce929d\",\n      \"span_id\": \"900efef2a83e1368\",\n      \"trace_state\": \"congo=t61rcWkgMzE\",\n      \"attributes\": {\n        \"ref\": \"batch-job\"\n      },\n      \"dropped_attributes_count\": 4\n    }\n  ]\n}",
+    "RECORD_ATTRIBUTES": "{\n  \"http.method\": \"POST\",\n  \"http.status_code\": 200\n}",
+    "VALUE": null,
+    "EXEMPLARS": null
+  }
+]

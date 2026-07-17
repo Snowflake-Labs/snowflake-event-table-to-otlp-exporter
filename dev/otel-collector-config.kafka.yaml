@@ -1,0 +1,80 @@
+# Copyright 2026 Snowflake Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+# OTel Collector — Kafka consumer (all security modes)
+#
+# Default: PLAINTEXT (no tls/auth blocks). Matches the embedded broker in
+# dev/docker-compose.yaml and dev/.env.example. Broker list and topic prefix
+# are read from dev/.env (ET2OTLP_KAFKA_BOOTSTRAP_SERVERS_DICT,
+# ET2OTLP_KAFKA_TOPIC_PREFIX).
+#
+# For SASL_SSL or SSL/mTLS you MUST edit this file locally
+# uncomment the matching section below and set the corresponding ET2OTLP_KAFKA_*
+# vars in `dev/.env`
+#
+# See also: docs/local-configuration.md § OTel collector Kafka config.
+
+receivers:
+  kafka:
+    brokers: ${env:ET2OTLP_KAFKA_BOOTSTRAP_SERVERS_DICT}
+    protocol_version: "2.1.0"
+    group_id: et2otlp-otelcol
+    initial_offset: earliest
+    logs:
+      topics: ["${env:ET2OTLP_KAFKA_TOPIC_PREFIX}otlp_logs"]
+      encoding: otlp_json
+    traces:
+      topics: ["${env:ET2OTLP_KAFKA_TOPIC_PREFIX}otlp_spans"]
+      encoding: otlp_json
+    metrics:
+      topics: ["${env:ET2OTLP_KAFKA_TOPIC_PREFIX}otlp_metrics"]
+      encoding: otlp_json
+
+    # --- SASL_SSL (uncomment for MSK / SCRAM / PLAIN over TLS) ----------------
+    # Set in dev/.env: ET2OTLP_KAFKA_SECURITY_PROTOCOL=SASL_SSL plus
+    # ET2OTLP_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD.
+    # Use this OR the SSL/mTLS block below — not both.
+    # tls:
+    #   insecure: false
+    # auth:
+    #   sasl:
+    #     username: ${env:ET2OTLP_KAFKA_SASL_USERNAME}
+    #     password: ${env:ET2OTLP_KAFKA_SASL_PASSWORD}
+    #     mechanism: ${env:ET2OTLP_KAFKA_SASL_MECHANISM}
+
+    # --- SSL / mTLS (uncomment for client-cert auth, no SASL) -----------------
+    # Set in dev/.env: ET2OTLP_KAFKA_SECURITY_PROTOCOL=SSL plus
+    # ET2OTLP_KAFKA_SSL_CA_LOCATION, _CERTIFICATE_LOCATION, _KEY_LOCATION
+    # (and _KEY_PASSWORD if the key is encrypted).
+    # Mount the cert files into otelcol-kafka (docker-compose volumes) so these
+    # paths exist inside the container — same paths as the Python runner.
+    # tls:
+    #   ca_file: ${env:ET2OTLP_KAFKA_SSL_CA_LOCATION}
+    #   cert_file: ${env:ET2OTLP_KAFKA_SSL_CERTIFICATE_LOCATION}
+    #   key_file: ${env:ET2OTLP_KAFKA_SSL_KEY_LOCATION}
+
+exporters:
+  debug:
+    verbosity: detailed
+  file/ndjson:
+    path: /var/log/otelcol/telemetry.ndjson
+    format: json
+    rotation:
+      max_megabytes: 100
+      max_days: 7
+      max_backups: 5
+
+service:
+  telemetry:
+    logs:
+      level: info
+  pipelines:
+    logs:
+      receivers: [kafka]
+      exporters: [debug, file/ndjson]
+    traces:
+      receivers: [kafka]
+      exporters: [debug, file/ndjson]
+    metrics:
+      receivers: [kafka]
+      exporters: [debug, file/ndjson]

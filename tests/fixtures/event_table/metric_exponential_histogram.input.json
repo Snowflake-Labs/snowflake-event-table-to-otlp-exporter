@@ -1,0 +1,17 @@
+[
+  {
+    "TIMESTAMP": "2026-07-10T18:13:32.951000",
+    "START_TIMESTAMP": "2026-07-05T03:13:02.953000",
+    "OBSERVED_TIMESTAMP": null,
+    "TRACE": null,
+    "RESOURCE": null,
+    "RESOURCE_ATTRIBUTES": "{\n  \"service.name\": \"api\"\n}",
+    "SCOPE": "{\n  \"name\": \"io.opentelemetry.sdk.metrics\"\n}",
+    "SCOPE_ATTRIBUTES": null,
+    "RECORD_TYPE": "METRIC",
+    "RECORD": "{\n  \"aggregation_temporality\": \"delta\",\n  \"metric\": {\n    \"name\": \"http.request.duration\",\n    \"unit\": \"ms\"\n  },\n  \"metric_type\": \"exponential_histogram\"\n}",
+    "RECORD_ATTRIBUTES": "{\n  \"route\": \"/checkout\"\n}",
+    "VALUE": "{\n  \"count\": 500,\n  \"sum\": 12340.5,\n  \"scale\": 3,\n  \"zero_count\": 2,\n  \"positive\": {\n    \"offset\": 0,\n    \"bucket_counts\": [10, 40, 80, 120, 90]\n  },\n  \"negative\": {\n    \"offset\": 0,\n    \"bucket_counts\": [0, 0, 1, 2, 1]\n  },\n  \"min\": 1.2,\n  \"max\": 890.1,\n  \"zero_threshold\": 0.001,\n  \"flags\": 0\n}",
+    "EXEMPLARS": null
+  }
+]

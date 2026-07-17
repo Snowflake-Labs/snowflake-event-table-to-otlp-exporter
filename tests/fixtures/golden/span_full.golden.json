@@ -1,0 +1,81 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "checkout"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "my-lib",
+            "version": "1.0",
+            "attributes": [
+              {
+                "key": "env",
+                "value": {
+                  "stringValue": "prod"
+                }
+              }
+            ]
+          },
+          "spans": [
+            {
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "spanId": "00f067aa0ba902b7",
+              "name": "POST /checkout",
+              "kind": 2,
+              "parentSpanId": "a2fb4a1d1a96d312",
+              "traceState": "rojo=00f067aa0ba902b7",
+              "droppedAttributesCount": 2,
+              "droppedEventsCount": 1,
+              "droppedLinksCount": 3,
+              "status": {
+                "code": 2,
+                "message": "upstream timeout"
+              },
+              "links": [
+                {
+                  "traceId": "3ce929d04bf92f3577b34da6a3ce929d",
+                  "spanId": "900efef2a83e1368",
+                  "traceState": "congo=t61rcWkgMzE",
+                  "droppedAttributesCount": 4,
+                  "attributes": [
+                    {
+                      "key": "ref",
+                      "value": {
+                        "stringValue": "batch-job"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "startTimeUnixNano": "1783707191563662000",
+              "endTimeUnixNano": "1783707204154017000",
+              "attributes": [
+                {
+                  "key": "http.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "http.status_code",
+                  "value": {
+                    "intValue": "200"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

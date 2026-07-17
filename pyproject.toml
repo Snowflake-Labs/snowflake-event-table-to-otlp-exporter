@@ -1,0 +1,55 @@
+# Copyright 2026 Snowflake Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "et2otlp"
+version = "0.1.0"
+description = "Transform Snowflake Event Table rows to OTLP/JSON, and push them to a supported external backend."
+readme = "README.md"
+# Pinned to 3.11: python-confluent-kafka 2.2.0 (latest on the Snowflake Anaconda
+# channel) targets Python 3.11 in the stored-proc runtime. Matching locally keeps
+# the Kafka client identical to what runs deployed.
+requires-python = ">=3.11,<3.12"
+authors = [
+    { name = "Matt Barreiro", email = "matt.barreiro@snowflake.com" }
+]
+dependencies = [
+    # ! WARNING: If you modify anything here, it *must* also be updated in `requirements.snowflake.txt`
+    "snowflake-snowpark-python>=1.20",
+    "confluent-kafka==2.2.0",  # pinned to match python-confluent-kafka 2.2.0 on the Snowflake channel
+    "snowflake-telemetry-python>=0.8.0",
+]
+
+[project.scripts]
+et2otlp-local = "et2otlp.entrypoints.local_runner:main"
+
+[dependency-groups]
+dev = [
+    "opentelemetry-proto>=1.43.0",
+    "pytest>=8",
+    "ruff>=0.6",
+    "snowflake-connector-python[secure-local-storage]>=4.6.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# Defaults (E, F) plus flake8-bandit (S) for basic SAST coverage.
+select = ["E", "F", "S"]
+# S110 (try/except/pass): the only occurrences are intentional best-effort
+# shutdown/telemetry cleanup paths where a failure is non-actionable.
+ignore = ["S110"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert (S101) and construct sample payloads/creds (S105/S106).
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,74 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "api"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "io.opentelemetry.sdk.metrics"
+          },
+          "metrics": [
+            {
+              "name": "http.request.duration",
+              "unit": "ms",
+              "exponentialHistogram": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1783707212951000000",
+                    "startTimeUnixNano": "1783221182953000000",
+                    "count": "500",
+                    "sum": 12340.5,
+                    "scale": 3,
+                    "zeroCount": "2",
+                    "positive": {
+                      "offset": 0,
+                      "bucketCounts": [
+                        "10",
+                        "40",
+                        "80",
+                        "120",
+                        "90"
+                      ]
+                    },
+                    "negative": {
+                      "offset": 0,
+                      "bucketCounts": [
+                        "0",
+                        "0",
+                        "1",
+                        "2",
+                        "1"
+                      ]
+                    },
+                    "min": 1.2,
+                    "max": 890.1,
+                    "zeroThreshold": 0.001,
+                    "flags": 0,
+                    "attributes": [
+                      {
+                        "key": "route",
+                        "value": {
+                          "stringValue": "/checkout"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "aggregationTemporality": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

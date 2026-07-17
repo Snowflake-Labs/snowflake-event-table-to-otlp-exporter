@@ -1,0 +1,193 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "db.user",
+            "value": {
+              "stringValue": "SYSTEM"
+            }
+          },
+          {
+            "key": "snow.application.id",
+            "value": {
+              "intValue": "100002"
+            }
+          },
+          {
+            "key": "snow.application.name",
+            "value": {
+              "stringValue": "OBSERVE_FOR_SNOWFLAKE"
+            }
+          },
+          {
+            "key": "snow.database.id",
+            "value": {
+              "intValue": "100001"
+            }
+          },
+          {
+            "key": "snow.database.name",
+            "value": {
+              "stringValue": "OBSERVE_FOR_SNOWFLAKE"
+            }
+          },
+          {
+            "key": "snow.executable.id",
+            "value": {
+              "intValue": "100003"
+            }
+          },
+          {
+            "key": "snow.executable.name",
+            "value": {
+              "stringValue": "SEND_EVENT_TABLE_TO_OBSERVE(FQ_STREAM_NAME VARCHAR, FQ_TABLE_NAME VARCHAR):VARCHAR"
+            }
+          },
+          {
+            "key": "snow.executable.runtime.version",
+            "value": {
+              "stringValue": "3.11"
+            }
+          },
+          {
+            "key": "snow.executable.type",
+            "value": {
+              "stringValue": "PROCEDURE"
+            }
+          },
+          {
+            "key": "snow.owner.id",
+            "value": {
+              "intValue": "100004"
+            }
+          },
+          {
+            "key": "snow.owner.name",
+            "value": {
+              "stringValue": "OBSERVE_FOR_SNOWFLAKE"
+            }
+          },
+          {
+            "key": "snow.patch",
+            "value": {
+              "intValue": "26"
+            }
+          },
+          {
+            "key": "snow.query.id",
+            "value": {
+              "stringValue": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "key": "snow.schema.id",
+            "value": {
+              "intValue": "100005"
+            }
+          },
+          {
+            "key": "snow.schema.name",
+            "value": {
+              "stringValue": "PUBLIC"
+            }
+          },
+          {
+            "key": "snow.session.id",
+            "value": {
+              "intValue": "100000000000007"
+            }
+          },
+          {
+            "key": "snow.session.role.primary.id",
+            "value": {
+              "intValue": "100004"
+            }
+          },
+          {
+            "key": "snow.session.role.primary.name",
+            "value": {
+              "stringValue": "OBSERVE_FOR_SNOWFLAKE"
+            }
+          },
+          {
+            "key": "snow.user.id",
+            "value": {
+              "intValue": "0"
+            }
+          },
+          {
+            "key": "snow.version",
+            "value": {
+              "stringValue": "v0.1"
+            }
+          },
+          {
+            "key": "snow.warehouse.id",
+            "value": {
+              "intValue": "100006"
+            }
+          },
+          {
+            "key": "snow.warehouse.name",
+            "value": {
+              "stringValue": "COMPUTE_SERVICE_WH_USER_TASKS_POOL_XSMALL_1"
+            }
+          },
+          {
+            "key": "snow.worker.id",
+            "value": {
+              "intValue": "0"
+            }
+          },
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "python"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "global"
+          },
+          "spans": [
+            {
+              "traceId": "01c59ec5c7a3252ee0656721d97724a7",
+              "spanId": "ca0430658c98eadc",
+              "events": [
+                {
+                  "name": "send_event_table_to_observe_v2.end",
+                  "timeUnixNano": "1783707204149870000",
+                  "attributes": [
+                    {
+                      "key": "fq_table_name",
+                      "value": {
+                        "stringValue": "EXAMPLE_DB.TELEMETRY.EVENTS"
+                      }
+                    },
+                    {
+                      "key": "snow.application.shared",
+                      "value": {
+                        "boolValue": true
+                      }
+                    },
+                    {
+                      "key": "total_row_count",
+                      "value": {
+                        "intValue": "2612"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

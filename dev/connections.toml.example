@@ -1,0 +1,78 @@
+# Copyright 2026 Snowflake Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+# Copy the relevant block(s) to ~/.snowflake/connections.toml (or a path the
+# runner/CLI reads). This project uses TWO distinct identities -- keep them as
+# separate named connections:
+#
+#   [et2otlp]         local runner / stored-proc RUNTIME  (service user, SVC_RL,
+#                      key-pair). The local runner selects it via
+#                      ET2OTLP_SNOWFLAKE_CONNECTION_NAME in dev/.env.
+#   [et2otlp_deploy]  DEPLOYING the SQL / procedure         (a human user with
+#                      ET2OTLP_ADMIN_RL). Used by `snow sql`, `snow snowpark`,
+#                      and `snow stage copy`.
+#
+# Do NOT deploy with the service connection -- SVC_RL has no DDL rights by design.
+# Do NOT run the unattended runner as a human/SSO user -- it can't refresh a
+# browser token.
+#
+# ---------------------------------------------------------------------------
+# Key-pair for the service account (encrypted at rest; passphrase from env):
+#   openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out rsa_key.p8
+#   (you will be prompted for an encryption passphrase -- store it securely)
+#   openssl rsa -in rsa_key.p8 -pubout -out rsa_key.pub
+# Strip headers/newlines from the public key, then register it on the user:
+#   grep -v KEY rsa_key.pub | tr -d '\n'
+#   ALTER USER ET2OTLP_SVC SET RSA_PUBLIC_KEY='MIIB...';
+#
+# The key passphrase is NEVER stored in this file. The local runner reads it
+# from the environment variable ET2OTLP_SNOWFLAKE_PRIVATE_KEY_FILE_PWD at runtime
+# and injects it into the Snowpark session (works with both the connection_name
+# path and the discrete-params fallback).
+# ---------------------------------------------------------------------------
+#
+# Unless you bypass setting a private key password with `-nocrypt you must
+# also run `export PRIVATE_KEY_PASSPHRASE=<private key password>` in any
+# shell that utilizes the config.
+# ---------------------------------------------------------------------------
+
+
+# --- RUNTIME: local runner + Snowpark stored proc (service account) ----------
+# Key-pair auth, no browser. This is the connection the local runner uses.
+[et2otlp]
+account = "myorg-myaccount"
+user = "ET2OTLP_SVC"
+role = "ET2OTLP_SVC_RL"
+warehouse = "ET2OTLP_WH"
+database = "ET2OTLP"
+schema = "ET2OTLP"
+authenticator = "SNOWFLAKE_JWT"
+private_key_file = "/secrets/rsa_key.p8"
+
+
+# --- DEPLOY: human user that holds the deployer role -------------------------
+# Interactive SSO. Use for: snow sql -f sql/*, snow stage copy, snow snowpark.
+# The warehouse is required so CREATE PROCEDURE has compute.
+[et2otlp_deploy]
+account = "myorg-myaccount"
+user = "YOUR_LOGIN"
+role = "ET2OTLP_ADMIN_RL"
+warehouse = "ET2OTLP_WH"
+database = "ET2OTLP"
+schema = "ET2OTLP"
+authenticator = "externalbrowser"
+client_store_temporary_credential = true
+
+
+# --- DEPLOY (alternative): key-pair, e.g. for CI/CD --------------------------
+# Same ET2OTLP_ADMIN_RL identity but non-interactive. Grant ADMIN_RL to this
+# user first (USE ROLE USERADMIN; GRANT ROLE ET2OTLP_ADMIN_RL TO USER ...).
+# [et2otlp_deploy]
+# account = "myorg-myaccount"
+# user = "ET2OTLP_DEPLOY_SVC"
+# role = "ET2OTLP_ADMIN_RL"
+# warehouse = "ET2OTLP_WH"
+# database = "ET2OTLP"
+# schema = "ET2OTLP"
+# authenticator = "SNOWFLAKE_JWT"
+# private_key_file = "/secrets/deploy_rsa_key.p8"

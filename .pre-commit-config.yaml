@@ -1,0 +1,33 @@
+# Copyright 2026 Snowflake Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-ast
+      - id: check-case-conflict
+      - id: check-docstring-first
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+
+  - repo: https://github.com/asottile/pyupgrade
+    rev: v3.21.2
+    hooks:
+      - id: pyupgrade
+        args: [ --py311-plus ]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Ruff version - should match or be close to version in pyproject.toml
+    rev: v0.15.20
+    hooks:
+      # Run the linter (matches CI: ruff check .)
+      - id: ruff-check
+        args: [ --fix ]  # Auto-fix locally (helpful for developers)
+      # Run the formatter (matches CI: ruff format --check .)
+      - id: ruff-format
