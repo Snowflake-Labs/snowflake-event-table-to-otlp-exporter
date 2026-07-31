@@ -132,7 +132,7 @@ GRANT USAGE ON SCHEMA   IDENTIFIER($ET2OTLP_DB_SCHEMA) TO ROLE IDENTIFIER($ET2OT
 -- run the CREATE STREAM / CREATE TABLE DDL below; the local runner uses it too).
 GRANT USAGE ON WAREHOUSE IDENTIFIER($ET2OTLP_WH) TO ROLE IDENTIFIER($ET2OTLP_RUNTIME_AR);
 
--- Grant read access to the source event table. Handled differently for a custom
+-- Grant access to the source event table. Handled differently for a custom
 -- event table vs the DEFAULT event table in the shared SNOWFLAKE database:
 --   * ELSE (a normal/custom event table) -> GRANT USAGE on its db + schema and
 --     SELECT on the event table, all to READ_AR (which stays read-only).
@@ -254,15 +254,3 @@ SHOW GRANTS TO USER IDENTIFIER($ET2OTLP_SVC_USER);
 USE ROLE IDENTIFIER($ET2OTLP_ADMIN_RL);
 SHOW STREAMS LIKE 'EVENTS_STREAM' IN SCHEMA IDENTIFIER($ET2OTLP_DB_SCHEMA);
 SELECT SYSTEM$STREAM_HAS_DATA($ET2OTLP_STREAM) AS has_data;
-
--- -----------------------------------------------------------------------------
--- RECORD TYPES: the stream captures ALL event-table inserts. The producer
--- transforms every record type -- LOG + EVENT -> otlp_logs, SPAN + SPAN_EVENT
--- -> otlp_spans, METRIC -> otlp_metrics. Any unrecognised record type is drained
--- and reported under skipped_by_type in the run summary (never blocks the batch).
---
--- Snowpark deploy mode ONLY: continue with 10_snowpark_pre-deploy.sql (network rule,
--- secret, EAI, stage) then deploy the procedure, then 15_snowpark_post-deploy.sql
--- (procedure grant, task). The external local/container runner needs none
--- of that -- 00_config.sql + this file are sufficient for that mode.
--- =============================================================================

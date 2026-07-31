@@ -79,6 +79,16 @@ class TestBuildProducerConfig:
         assert conf["sasl.mechanism"] == "SCRAM-SHA-512"
         assert conf["sasl.username"] == "u"
         assert conf["sasl.password"] == "p"
+        assert "enable.ssl.certificate.verification" not in conf
+
+    def test_sasl_ssl_insecure_disables_verification(self):
+        sec = KafkaSecurity(
+            security_protocol="SASL_SSL",
+            sasl_mechanism="SCRAM-SHA-512",
+            ssl_insecure=True,
+        )
+        conf = build_producer_config(_cfg(sec))
+        assert conf["enable.ssl.certificate.verification"] is False
 
     def test_sasl_without_mechanism_raises(self):
         sec = KafkaSecurity(security_protocol="SASL_SSL")
@@ -97,6 +107,29 @@ class TestBuildProducerConfig:
         assert conf["ssl.ca.location"] == "/ca.pem"
         assert conf["ssl.certificate.location"] == "/client.pem"
         assert conf["ssl.key.location"] == "/client.key"
+
+    def test_kafka_debug_context(self):
+        cfg = KafkaSinkConfig(
+            kafka_bootstrap_servers="broker:9092",
+            kafka_security=KafkaSecurity(
+                security_protocol="SASL_SSL",
+                sasl_mechanism="PLAIN",
+                sasl_username="u",
+                sasl_password="p",
+            ),
+            kafka_debug="broker,security",
+        )
+        conf = build_producer_config(cfg)
+        assert conf["debug"] == "broker,security"
+
+    def test_kafka_debug_rejects_invalid_context(self):
+        cfg = KafkaSinkConfig(
+            kafka_bootstrap_servers="broker:9092",
+            kafka_security=KafkaSecurity(security_protocol="PLAINTEXT"),
+            kafka_debug="broker,ssl",
+        )
+        with pytest.raises(ValueError, match="Invalid librdkafka debug context"):
+            build_producer_config(cfg)
 
 
 class TestProduceAll:

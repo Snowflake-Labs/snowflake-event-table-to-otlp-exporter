@@ -118,3 +118,34 @@ def test_default_security_loads_sasl_secret(monkeypatch):
     )
     assert captured["sasl_args"][0] == "SASL_SSL"
     assert captured["cfg"].kafka_security.sasl_username == "u"
+
+
+def test_options_json_applies_ssl_insecure_and_kafka_debug(monkeypatch):
+    captured = {}
+
+    class FakeProducer:
+        def __init__(self, cfg):
+            captured["cfg"] = cfg
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(sproc_handler, "KafkaOtlpProducer", FakeProducer)
+    monkeypatch.setattr(
+        sproc_handler,
+        "run_once",
+        lambda session, cfg, producer: RunSummary(consumed=0, produced_documents=0),
+    )
+
+    sproc_handler.main(
+        session=object(),
+        bootstrap_servers="b:9096",
+        stream_name="DB.S.STREAM",
+        audit_table="DB.S.AUDIT",
+        security_protocol="PLAINTEXT",
+        options='{"ssl_insecure": true, "kafka_debug": "broker,security", "client_id": "test"}',
+    )
+    cfg = captured["cfg"]
+    assert cfg.kafka_security.ssl_insecure is True
+    assert cfg.kafka_debug == "broker,security"
+    assert cfg.client_id == "test"

@@ -9,9 +9,9 @@ SPDX-License-Identifier: Apache-2.0
 
 The core (`et2otlp.pipeline.run_once`) is runtime-agnostic. It runs unchanged in two places:
 
-| Runtime                             | Kafka reachability                              | Config source                                                                                 |
-| ----------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Local runner** (venv / container) | Direct network to broker                        | `ET2OTLP_*` env / `connections.toml` — see [`local-configuration.md`](local-configuration.md) |
+| Runtime                             | Kafka reachability                                      | Config source                                                                                 |
+| ----------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Local runner** (venv / container) | Direct network to broker                                | `ET2OTLP_*` env / `connections.toml` — see [`local-configuration.md`](local-configuration.md) |
 | **Snowpark stored proc** + Task     | Via External Access Integration (PrivateLink suggested) | SP parameters + Snowflake SECRET                                                              |
 
 ```mermaid

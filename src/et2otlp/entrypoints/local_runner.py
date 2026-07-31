@@ -27,6 +27,7 @@ import time
 from typing import Any
 
 from ..config import Config
+from ..logging_config import configure_logging
 from ..pipeline import run_once
 from ..sinks.kafka import KafkaOtlpProducer, KafkaSinkConfig
 
@@ -79,29 +80,45 @@ def _build_session() -> Any:
 
 
 def main() -> int:
-    logging.basicConfig(
-        level=os.environ.get("ET2OTLP_LOG_LEVEL", "INFO"),
-        format="%(asctime)s %(levelname)s %(name)s %(message)s",
-    )
+    log_level = configure_logging()
+    log.debug("logging configured at level %s", logging.getLevelName(log_level))
     signal.signal(signal.SIGTERM, _handle_signal)
     signal.signal(signal.SIGINT, _handle_signal)
 
     cfg = Config.from_env()
     kafka_cfg = KafkaSinkConfig.from_env()
+    sec = kafka_cfg.kafka_security
     log.info(
         "starting local runner: stream=%s bootstrap=%s interval=%ss security=%s",
         cfg.stream,
         kafka_cfg.kafka_bootstrap_servers,
         cfg.poll_interval_seconds,
-        kafka_cfg.kafka_security.security_protocol,
+        sec.security_protocol,
     )
+    log.debug(
+        "kafka config: client_id=%s topic_prefix=%r ssl_insecure=%s kafka_debug=%s",
+        kafka_cfg.client_id,
+        kafka_cfg.topic_prefix,
+        sec.ssl_insecure,
+        kafka_cfg.kafka_debug,
+    )
+    if sec.sasl_mechanism:
+        log.debug("kafka sasl: mechanism=%s username=%s", sec.sasl_mechanism, sec.sasl_username)
     if kafka_cfg.kafka_security.security_protocol.upper() == "PLAINTEXT":
         log.warning(
             "Kafka security is PLAINTEXT: traffic is unencrypted and unauthenticated. "
             "Use PLAINTEXT only for a local/dev broker; set ET2OTLP_KAFKA_SECURITY_PROTOCOL="
             "SASL_SSL (or SSL) for anything real."
         )
+    if kafka_cfg.kafka_security.ssl_insecure:
+        log.warning(
+            "Kafka TLS verification is disabled (ET2OTLP_KAFKA_SSL_INSECURE): "
+            "broker certificates are not validated - DO NOT use this in production!"
+        )
+    if kafka_cfg.kafka_debug:
+        log.info("librdkafka debug enabled (ET2OTLP_KAFKA_DEBUG): %s", kafka_cfg.kafka_debug)
 
+    log.debug("opening Snowflake session")
     session = _build_session()
     producer = KafkaOtlpProducer(kafka_cfg)
     once = cfg.poll_interval_seconds <= 0

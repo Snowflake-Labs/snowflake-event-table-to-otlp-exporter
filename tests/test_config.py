@@ -57,6 +57,16 @@ def test_kafka_sink_from_env_sasl_ssl():
     assert kcfg.kafka_security.sasl_username == "u"
 
 
+def test_kafka_sink_from_env_ssl_insecure():
+    kcfg = KafkaSinkConfig.from_env(
+        {
+            "ET2OTLP_KAFKA_BOOTSTRAP_SERVERS": "broker:9096",
+            "ET2OTLP_KAFKA_SSL_INSECURE": "true",
+        }
+    )
+    assert kcfg.kafka_security.ssl_insecure is True
+
+
 def test_core_from_params_drains_once():
     cfg = Config.from_params(stream="DB.S.STREAM", audit_table="DB.S.AUDIT")
     assert cfg.poll_interval_seconds == 0

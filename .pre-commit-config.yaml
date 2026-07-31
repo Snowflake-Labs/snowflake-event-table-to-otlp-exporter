@@ -31,3 +31,12 @@ repos:
         args: [ --fix ]  # Auto-fix locally (helpful for developers)
       # Run the formatter (matches CI: ruff format --check .)
       - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: check-snowflake-channel-versions
+        name: check Snowflake Anaconda channel pins
+        entry: uv run dev/scripts/check_snowflake_channel_versions.py
+        language: system
+        pass_filenames: false
+        files: ^(pyproject\.toml|requirements\.snowflake\.txt|uv\.lock|dev/scripts/check_snowflake_channel_versions\.py)$

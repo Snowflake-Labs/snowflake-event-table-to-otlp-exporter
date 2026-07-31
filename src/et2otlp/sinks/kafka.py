@@ -16,11 +16,15 @@ pipeline tie the Snowflake stream-offset advance to delivery success (at-least-o
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ..config import SIGNAL_LOGS, SIGNAL_METRICS, SIGNAL_TRACES
+from ..logging_config import redact_producer_config
+
+log = logging.getLogger("et2otlp.kafka")
 
 # Per-signal topics matching the OTel kafkareceiver defaults (optionally prefixed).
 _DEFAULT_TOPICS: dict[str, str] = {
@@ -28,6 +32,33 @@ _DEFAULT_TOPICS: dict[str, str] = {
     SIGNAL_TRACES: "otlp_spans",
     SIGNAL_METRICS: "otlp_metrics",
 }
+
+# librdkafka 2.2.0 debug contexts (see CONFIGURATION.md). TLS/SASL wire logs use
+# ``security`` and ``protocol`` — there is no separate ``ssl`` or ``sasl`` context.
+_VALID_KAFKA_DEBUG = frozenset(
+    {
+        "generic",
+        "broker",
+        "topic",
+        "metadata",
+        "feature",
+        "queue",
+        "msg",
+        "protocol",
+        "cgrp",
+        "security",
+        "fetch",
+        "interceptor",
+        "plugin",
+        "consumer",
+        "admin",
+        "eos",
+        "mock",
+        "assigner",
+        "conf",
+        "all",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -47,6 +78,7 @@ class KafkaSecurity:
     ssl_certificate_location: str | None = None
     ssl_key_location: str | None = None
     ssl_key_password: str | None = None
+    ssl_insecure: bool = False  # local runner dev/test only — disables TLS verification
 
     def with_sasl_credentials(self, username: str | None, password: str | None) -> KafkaSecurity:
         """Return a copy with SASL creds injected (e.g. from a Snowflake SECRET)."""
@@ -61,6 +93,7 @@ class KafkaSinkConfig:
     topic_prefix: str = ""
     kafka_security: KafkaSecurity = field(default_factory=KafkaSecurity)
     client_id: str = "et2otlp"
+    kafka_debug: str | None = None  # librdkafka debug contexts (comma-separated)
 
     def topic_for(self, signal: str) -> str:
         """Map an OTLP signal to its Kafka topic name."""
@@ -88,12 +121,15 @@ class KafkaSinkConfig:
             ssl_certificate_location=e.get("ET2OTLP_KAFKA_SSL_CERTIFICATE_LOCATION") or None,
             ssl_key_location=e.get("ET2OTLP_KAFKA_SSL_KEY_LOCATION") or None,
             ssl_key_password=e.get("ET2OTLP_KAFKA_SSL_KEY_PASSWORD") or None,
+            ssl_insecure=(e.get("ET2OTLP_KAFKA_SSL_INSECURE") or "").strip().lower()
+            in ("1", "true", "yes", "on"),
         )
         return cls(
             kafka_bootstrap_servers=bootstrap,
             topic_prefix=e.get("ET2OTLP_KAFKA_TOPIC_PREFIX", ""),
             kafka_security=security,
             client_id=e.get("ET2OTLP_KAFKA_CLIENT_ID", "et2otlp"),
+            kafka_debug=e.get("ET2OTLP_KAFKA_DEBUG") or None,
         )
 
     @classmethod
@@ -104,6 +140,7 @@ class KafkaSinkConfig:
         topic_prefix: str = "",
         security: KafkaSecurity | None = None,
         client_id: str = "et2otlp-sproc",
+        kafka_debug: str | None = None,
     ) -> KafkaSinkConfig:
         """Build from explicit SP parameters (Snowpark stored proc)."""
         return cls(
@@ -111,6 +148,7 @@ class KafkaSinkConfig:
             topic_prefix=topic_prefix,
             kafka_security=security or KafkaSecurity(),
             client_id=client_id,
+            kafka_debug=kafka_debug,
         )
 
 
@@ -129,6 +167,8 @@ def _security_config(sec: KafkaSecurity) -> dict[str, Any]:
             conf["sasl.password"] = sec.sasl_password
 
     if protocol in ("SSL", "SASL_SSL"):
+        if sec.ssl_insecure:
+            conf["enable.ssl.certificate.verification"] = False
         if sec.ssl_ca_location:
             conf["ssl.ca.location"] = sec.ssl_ca_location
         if sec.ssl_certificate_location:
@@ -139,6 +179,21 @@ def _security_config(sec: KafkaSecurity) -> dict[str, Any]:
             conf["ssl.key.password"] = sec.ssl_key_password
 
     return conf
+
+
+def _normalize_kafka_debug(value: str) -> str:
+    """Validate and normalize a librdkafka ``debug`` context list."""
+    contexts = [part.strip() for part in value.split(",") if part.strip()]
+    if not contexts:
+        raise ValueError("kafka_debug must include at least one librdkafka debug context")
+    invalid = [ctx for ctx in contexts if ctx not in _VALID_KAFKA_DEBUG]
+    if invalid:
+        raise ValueError(
+            f"Invalid librdkafka debug context(s): {invalid}. "
+            "TLS/SASL use 'security' and 'protocol' (not 'ssl' or 'sasl'). "
+            f"Valid: {', '.join(sorted(_VALID_KAFKA_DEBUG))}"
+        )
+    return ",".join(contexts)
 
 
 def build_producer_config(cfg: KafkaSinkConfig) -> dict[str, Any]:
@@ -152,7 +207,25 @@ def build_producer_config(cfg: KafkaSinkConfig) -> dict[str, Any]:
         "compression.type": "zstd",
     }
     conf.update(_security_config(cfg.kafka_security))
+    if cfg.kafka_debug:
+        conf["debug"] = _normalize_kafka_debug(cfg.kafka_debug)
     return conf
+
+
+def _kafka_error_cb(err: Any) -> None:
+    log.error("librdkafka error: %s", err)
+
+
+def _with_error_cb(conf: dict[str, Any]) -> dict[str, Any]:
+    """Attach error_cb; returns a new dict (Producer mutates config in place).
+
+    confluent-kafka 2.2.0 rejects ``log_cb`` in the config dict (must use a
+    dedicated setter that is not exposed on Producer). librdkafka ``debug`` output
+    goes to stderr; ``error_cb`` routes hard failures into Python logging.
+    """
+    out = dict(conf)
+    out["error_cb"] = _kafka_error_cb
+    return out
 
 
 class KafkaProduceError(RuntimeError):
@@ -175,12 +248,24 @@ class KafkaOtlpProducer:
         else:
             from confluent_kafka import Producer  # lazy: avoids C-lib import at module load
 
-            self._producer = Producer(build_producer_config(cfg))
+            conf = build_producer_config(cfg)
+            log.debug("creating Kafka producer: %s", redact_producer_config(conf))
+            if cfg.kafka_debug:
+                log.info("librdkafka debug enabled: contexts=%s", cfg.kafka_debug)
+            self._producer = Producer(_with_error_cb(conf))
 
     def _on_delivery(self, err: Any, msg: Any) -> None:
         if err is not None:
             topic = msg.topic() if msg is not None else "?"
+            log.error("Kafka delivery failed: topic=%s error=%s", topic, err)
             self._errors.append(f"{topic}: {err}")
+        elif log.isEnabledFor(logging.DEBUG) and msg is not None:
+            log.debug(
+                "Kafka delivery ok: topic=%s partition=%s offset=%s",
+                msg.topic(),
+                msg.partition(),
+                msg.offset(),
+            )
 
     def produce_document(self, topic: str, document: dict[str, Any]) -> None:
         payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
@@ -199,14 +284,29 @@ class KafkaOtlpProducer:
         unflushed, so the caller can abort the transaction and retry.
         """
         self._errors.clear()
-        for signal, document in pairs:
-            self.produce_document(self._cfg.topic_for(signal), document)
+        if not pairs:
+            log.debug("produce_all: no documents to send")
+            return 0
 
+        by_topic: dict[str, int] = {}
+        for signal, document in pairs:
+            topic = self._cfg.topic_for(signal)
+            by_topic[topic] = by_topic.get(topic, 0) + 1
+            self.produce_document(topic, document)
+
+        log.info(
+            "produce_all: flushing %d document(s) to Kafka topics=%s",
+            len(pairs),
+            by_topic,
+        )
         remaining = self._producer.flush(timeout=30)
         if remaining:
+            log.error("produce_all: %d message(s) still unflushed after timeout", remaining)
             raise KafkaProduceError(f"{remaining} message(s) not delivered before timeout")
         if self._errors:
+            log.error("produce_all: delivery errors: %s", "; ".join(self._errors))
             raise KafkaProduceError("; ".join(self._errors))
+        log.debug("produce_all: all %d document(s) delivered", len(pairs))
         return len(pairs)
 
     def close(self) -> None:

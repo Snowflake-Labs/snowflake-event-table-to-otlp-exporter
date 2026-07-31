@@ -32,3 +32,4 @@ recon-dumps/
 # Other
 .snowflake/cortex/
 internal/*
+*_LOCAL*

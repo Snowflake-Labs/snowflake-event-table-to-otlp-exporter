@@ -36,10 +36,9 @@ USE ROLE IDENTIFIER($ET2OTLP_ADMIN_RL);
 -- ET2OTLP_KAFKA_BOOTSTRAP ("a:9092,b:9092") into a quoted VALUE_LIST.
 SET et2otlp_net_rule_ddl = (SELECT
   'CREATE OR REPLACE NETWORK RULE ' || $ET2OTLP_NET_RULE ||
-  ' MODE = EGRESS TYPE = HOST_PORT' ||
+  ' MODE = EGRESS TYPE = ' || $ET2OTLP_NET_RULE_TYPE ||
   ' VALUE_LIST = (''' || REPLACE($ET2OTLP_KAFKA_BOOTSTRAP, ',', ''',''') || ''')' ||
   ' COMMENT = ''et2otlp: outbound to Kafka brokers''');
-  SELECT $et2otlp_net_rule_ddl;
 EXECUTE IMMEDIATE $et2otlp_net_rule_ddl;
 
 -- 2) Secret holding the Kafka SASL username/password. Required for the SASL_SSL
@@ -94,6 +93,4 @@ BEGIN
 END;
 $$;
 
--- SHOW ... LIKE requires a string literal (not a variable), so this lists all;
--- eyeball the one named by ET2OTLP_EAI.
 SHOW EXTERNAL ACCESS INTEGRATIONS;

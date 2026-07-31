@@ -41,18 +41,25 @@ flowchart TD
 
 ### Pre-Existing event table
 
-Your event table must already exist. A **custom event table is highly recommended**. While the default account event table (`SNOWFLAKE.TELEMETRY.EVENTS`) will work, it requires granting the execution role admin access to the event table (`SNOWFLAKE.EVENTS_ADMIN`). This means the pipeline's runtime role will have destructive privlidges (e.g. `TRUNCATE`) on the event table. A custom event table avoids this — it takes an ordinary `SELECT` grant, keeping `ET2OTLP_READ_AR` truly read-only.
+Your target event table must already exist. You may use either the default account event table (`SNOWFLAKE.TELEMETRY.EVENTS`) or a custom event table in a database you own, but there are access control implications to your choice.
 
-To use the default table anyway, set `ET2OTLP_EVENT_TABLE = 'SNOWFLAKE.TELEMETRY.EVENTS'`; `05_common_setup.sql` then creates `ET2OTLP_EVENTS_ADMIN_AR`, grants it `SNOWFLAKE.EVENTS_ADMIN`, and wires it to `SVC_RL` (isolated from `READ_AR`).
-
-Otherwise, create a dedicated event table (ideally in a database dedicated to account-level objects) and route telemetry to it:
+You can check your current configuration by running:
 
 ```sql
-CREATE EVENT TABLE IF NOT EXISTS <db>.<schema>.<table>;
-ALTER ACCOUNT SET EVENT_TABLE = '<db>.<schema>.<table>';
+USE ROLE ACCOUNTADMIN;
+SHOW PARAMETERS LIKE 'EVENT_TABLE' IN ACCOUNT;
 ```
 
-Set `ET2OTLP_EVENT_TABLE` in `sql/00_config.sql` to this fully-qualified name. The setup scripts (`05_common_setup.sql`) will create the stream on it.
+To use the default event table, set `ET2OTLP_EVENT_TABLE = 'SNOWFLAKE.TELEMETRY.EVENTS'`. *Please note* that using the default requires granting the et2otlp execution role **full admin privileges** on the event table. This is due to limitations on the [application roles offered by Snowflake](https://docs.snowflake.com/en/developer-guide/logging-tracing/event-table-setting-up#roles-for-access-to-the-default-event-table-and-events_view) - the `EVENTS_VIEWER` role does not have `SELECT` permissions on the event table.
+
+A custom event table avoids this limitation. You can create a custom event table (ideally in a database dedicated to account-level objects) and route telemetry to it by running:
+
+```sql
+CREATE EVENT TABLE IF NOT EXISTS <db>.<schema>.<event_table>;
+ALTER ACCOUNT SET EVENT_TABLE = '<db>.<schema>.<event_table>';
+```
+
+Then set `ET2OTLP_EVENT_TABLE` in `sql/00_config.sql` to this fully-qualified name. The deployment DDL will then create a standard `SELECT` grant for the et2otlp runtime role.
 
 ## Step 1 — Common setup (`00` + `05`)
 
@@ -109,7 +116,6 @@ The `-D` flags supply the Kafka SASL credentials to the `CREATE SECRET` in `10_s
 
 Re-deploy after code changes by repeating step 2 (`build` + `deploy --replace`) and re-running step 3.
 
-
 ## Step 3 — Teardown
 
 The task is created by `15_snowpark_post-deploy.sql` in Step 2 (which also runs a one-shot `CALL` smoke test that drains once; needs the broker reachable via the EAI). Tear everything down with `sql/99_cleanup.sql`.
@@ -120,10 +126,60 @@ Secure-by-default settings and the patterns to use for a real deployment.
 
 ### Kafka transport
 
-- **SASL_SSL is the default** (`ET2OTLP_SECURITY` in `00_config.sql`; the proc `security_protocol` parameter; `ET2OTLP_KAFKA_SECURITY_PROTOCOL` for the local runner). `SSL` (mTLS) is also supported. `PLAINTEXT` is unencrypted + unauthenticated — **local/dev broker only**.
+- **SASL_SSL is the default** (`ET2OTLP_SECURITY` in `00_config.sql`; the proc `security_protocol` parameter; `ET2OTLP_KAFKA_SECURITY_PROTOCOL` for the local runner). `SSL` (mTLS) is also supported. `PLAINTEXT` is unencrypted + unauthenticated — **local/dev broker only**. The local runner supports `ET2OTLP_KAFKA_SSL_INSECURE` to skip TLS verification for dev/testing — **never enable in production**. For Snowpark, pass `"ssl_insecure": true` in the proc **`options`** JSON (see below) — no code rebuild required after the initial deploy.
 - The in-Snowflake path reads SASL credentials from a Snowflake **SECRET** (`10_snowpark_pre-deploy.sql` creates it, the EAI allows it, and binds it to the proc as `kafka_cred`). See [Supplying the Kafka SASL credentials](#supplying-the-kafka-sasl-credentials) below — the password is entered **only** into the native `CREATE SECRET` (which Snowflake redacts in query history), never into a `SET`/session variable (those are logged in plain text and cannot be redacted).
 - Restrict Kafka topic ACLs and enable at-rest encryption on the broker side (outside this repo's control).
 - **Local dev otelcol:** the compose harness ships [`dev/otel-collector-config.kafka.yaml`](../dev/otel-collector-config.kafka.yaml) with PLAINTEXT only. For SASL*SSL or mTLS against a real broker, uncomment the matching block in that file and set `ET2OTLP_KAFKA*\*`in`dev/.env` — see [`local-configuration.md`](local-configuration.md) § OTel collector Kafka config.
+
+### Procedure `options` (JSON)
+
+The 7th argument to `PUSH_STREAM_TO_KAFKA` is an optional JSON object string (default `{}`). Set **`ET2OTLP_OPTIONS`** in `00_config.sql` for the task smoke-test and scheduled task, or pass inline on a manual `CALL` — **no Snowpark rebuild** needed to change it.
+
+| Key                        | Type   | Description                                                 |
+| -------------------------- | ------ | ----------------------------------------------------------- |
+| `ssl_insecure`             | bool   | Skip TLS cert verification — **dev/test only, never prod**  |
+| `kafka_debug`              | string | librdkafka debug contexts (e.g. `broker,security,protocol`) |
+| `client_id`                | string | Override librdkafka `client.id`                             |
+| `ssl_ca_location`          | string | CA bundle path (mTLS / SASL_SSL)                            |
+| `ssl_certificate_location` | string | Client cert path (mTLS)                                     |
+| `ssl_key_location`         | string | Client key path (mTLS)                                      |
+| `ssl_key_password`         | string | Client key passphrase                                       |
+
+Do **not** put SASL passwords in `options` — use the bound SECRET. Unknown keys are logged and ignored.
+
+**Ad-hoc dev test (MSK via NLB):**
+
+```sql
+CALL ET2OTLP.KAFKA_EXPORT.PUSH_STREAM_TO_KAFKA(
+  'nlb.example.com:9096',
+  'ET2OTLP.KAFKA_EXPORT.EVENTS_STREAM',
+  'ET2OTLP.KAFKA_EXPORT.EVENTS_KAFKA_AUDIT',
+  '',
+  'SASL_SSL',
+  'SCRAM-SHA-512',
+  '{"ssl_insecure": true, "kafka_debug": "broker,security,protocol"}'
+);
+```
+
+**Task / persistent config** — in `00_config.sql`:
+
+```sql
+SET ET2OTLP_OPTIONS = '{"ssl_insecure": true, "kafka_debug": "broker,security,protocol"}';
+```
+
+Then re-run `15_snowpark_post-deploy.sql` to recreate the task (procedure deploy not required unless handler code changed).
+
+### Troubleshooting (Snowpark)
+
+When a task or smoke-test `CALL` fails and the return value is unhelpful:
+
+1. Set **`LOG_LEVEL = DEBUG`** on the procedure — uncomment `log_level: DEBUG` in [`snowflake.yml`](../snowflake.yml) and redeploy, or `ALTER PROCEDURE ... SET LOG_LEVEL = DEBUG`.
+2. Query the account **event table** for LOG rows from the proc (`et2otlp.sproc`, `et2otlp.pipeline`, `et2otlp.kafka`). Failures log `logger.exception` with the exception type; Kafka TLS/SASL/handshake errors appear via librdkafka `error_cb` at ERROR.
+3. For wire-level Kafka logs, set **`"kafka_debug": "broker,security,protocol"`** in the proc `options` JSON (7th `CALL` arg or `ET2OTLP_OPTIONS` in `00_config.sql`).
+4. Confirm **EAI / network rule** host:port matches `ET2OTLP_KAFKA_BOOTSTRAP` in `00_config.sql` (egress is allowed only to listed brokers).
+5. Check **`INFORMATION_SCHEMA.TASK_HISTORY`** for the task error message when the scheduled path fails.
+
+See [`local-configuration.md` § Logging and troubleshooting](local-configuration.md#logging-and-troubleshooting) for the local-runner equivalents (`ET2OTLP_LOG_LEVEL`, `ET2OTLP_KAFKA_DEBUG`).
 
 ### Supplying the Kafka SASL credentials
 
