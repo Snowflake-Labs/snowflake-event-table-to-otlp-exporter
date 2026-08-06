@@ -61,4 +61,4 @@ Contributions are welcome! Please see [CONTRIBUTING.md](.github/CONTRIBUTING.md)
 
 ## License and Legal
 
-Copyright (c) Snowflake Inc. All rights reserved. Licensed under the [Apache License 2.0](LICENSE). See [LEGAL.md](LEGAL.md) for additional terms. The code in this repository is not part of the Snowflake Service and is provided as-is.
+Copyright © Snowflake Inc. All rights reserved. Licensed under the [Apache License 2.0](LICENSE). See [LEGAL.md](LEGAL.md) for additional terms. The code in this repository is not part of the Snowflake Service and is provided as-is.
