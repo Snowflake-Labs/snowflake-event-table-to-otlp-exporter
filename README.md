@@ -43,7 +43,7 @@ Run the tests:
 uv run pytest -q
 ```
 
-The local end-to-end harness ([`dev/docker-compose.yaml`](dev/docker-compose.yaml) + [`dev/otel-collector-config.kafka.yaml`](dev/otel-collector-config.kafka.yaml)) is in `dev/` for deployment external to Snowflake (Python venv, VM, container, etc). The bundled `dev/.env.example` sets `ET2OTLP_KAFKA_SECURITY_PROTOCOL=PLAINTEXT` for the embedded broker; the collector config ships with auth disabled — uncomment SASL_SSL or mTLS blocks in that YAML locally for secured Kafka (see [`docs/local-configuration.md`](docs/local-configuration.md)). Kafka security defaults to `SASL_SSL` in the Python runner and Snowflake path when unset.
+The local end-to-end harness ([`dev/compose.yaml`](dev/compose.yaml) + [`dev/otel-collector-config.kafka.yaml`](dev/otel-collector-config.kafka.yaml)) is in `dev/` for deployment external to Snowflake (Python venv, VM, container, etc). The bundled `dev/.env.example` sets `ET2OTLP_KAFKA_SECURITY_PROTOCOL=PLAINTEXT` for the embedded broker; the collector config ships with auth disabled — uncomment SASL_SSL or mTLS blocks in that YAML locally for secured Kafka (see [`docs/local-configuration.md`](docs/local-configuration.md)). Kafka security defaults to `SASL_SSL` in the Python runner and Snowflake path when unset.
 
 For the full Snowflake deployment walkthrough (SQL scripts, RBAC, procedure deployment, task creation), see [`docs/deploy-snowflake.md`](docs/deploy-snowflake.md).
 
@@ -61,4 +61,4 @@ Contributions are welcome! Please see [CONTRIBUTING.md](.github/CONTRIBUTING.md)
 
 ## License and Legal
 
-Copyright (c) Snowflake Inc. All rights reserved. Licensed under the [Apache License 2.0](LICENSE). See [LEGAL.md](LEGAL.md) for additional terms. The code in this repository is not part of the Snowflake Service and is provided as-is.
+Copyright © Snowflake Inc. All rights reserved. Licensed under the [Apache License 2.0](LICENSE). See [LEGAL.md](LEGAL.md) for additional terms. The code in this repository is not part of the Snowflake Service and is provided as-is.

@@ -3,7 +3,7 @@
 
 [project]
 name = "et2otlp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Transform Snowflake Event Table rows to OTLP/JSON, and push them to a supported external backend."
 readme = "README.md"
 # Pinned to 3.11: python-confluent-kafka 2.2.0 (latest on the Snowflake Anaconda
@@ -14,9 +14,11 @@ authors = [
     { name = "Matt Barreiro", email = "matt.barreiro@snowflake.com" }
 ]
 dependencies = [
-    # ! WARNING: If you modify anything here, it *must* also be updated in `requirements.snowflake.txt`
-    "snowflake-snowpark-python>=1.20",
-    "confluent-kafka==2.2.0",  # pinned to match python-confluent-kafka 2.2.0 on the Snowflake channel
+    # Upper bounds ensure these do not exceed the latest versions on the Snowflake Anaconda channel.
+    # Make sure to run `uv run dev/scripts/check_snowflake_channel_versions.py` if you change anything here.
+    "snowflake-snowpark-python>=1.20,<=1.53.0",
+    "snowflake-connector-python>=4.6.0,<=4.6.0",
+    "confluent-kafka==2.2.0",
     "snowflake-telemetry-python>=0.8.0",
 ]
 
@@ -28,7 +30,7 @@ dev = [
     "opentelemetry-proto>=1.43.0",
     "pytest>=8",
     "ruff>=0.6",
-    "snowflake-connector-python[secure-local-storage]>=4.6.0",
+    "snowflake-connector-python[secure-local-storage]",
 ]
 
 [build-system]

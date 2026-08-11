@@ -22,6 +22,7 @@ an *outer* explicit transaction, so BEGIN/COMMIT here own the scope.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -29,6 +30,8 @@ from .config import Config
 from .otlp.router import route
 from .sinks.base import Sink
 from .snowflake_io import SnowflakeIO
+
+log = logging.getLogger("et2otlp.pipeline")
 
 
 @dataclass
@@ -58,21 +61,36 @@ def run_once(
 
     # Cheap gate: skip the whole transaction when there is nothing to do.
     if not io.stream_has_data(cfg.stream):
+        log.debug("stream empty (SYSTEM$STREAM_HAS_DATA=false): %s", cfg.stream)
         return RunSummary()
 
+    log.debug("stream has data; opening transaction: stream=%s", cfg.stream)
     io.begin()
     try:
         rows = io.read_stream(cfg.stream)
+        log.debug("read %d row(s) from stream", len(rows))
         routed = route(rows, cfg.drift)
+        log.debug(
+            "routed rows: documents=%d processed_by_type=%s skipped_by_type=%s",
+            len(routed.documents),
+            routed.processed_by_type,
+            routed.skipped_by_type,
+        )
 
         produced = 0
         if routed.documents:
+            log.info("delivering %d OTLP document(s) to sink", len(routed.documents))
             produced = producer.produce_all(routed.documents)
+        else:
+            log.debug("no OTLP documents to deliver (all rows skipped or empty)")
 
         # Advance the offset (and audit) only after Kafka delivery succeeded.
+        log.debug("advancing stream offset via audit insert: audit=%s", cfg.audit_table)
         io.advance_offset(cfg.stream, cfg.audit_table)
         io.commit()
+        log.debug("transaction committed")
     except Exception:
+        log.exception("pipeline failed; rolling back (offset not advanced)")
         io.rollback()
         raise
 

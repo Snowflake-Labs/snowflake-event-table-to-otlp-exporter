@@ -18,6 +18,7 @@ runs unchanged locally (venv/container poll loop) and as a Snowpark stored proce
 - **Lint:** `uv run ruff check src tests`
 - **Format:** `uv run ruff format src tests`
 - **Run locally:** `uv run et2otlp-local`
+- **Check Snowflake channel pins:** `uv run dev/scripts/check_snowflake_channel_versions.py`
 
 ## Code style
 
@@ -62,6 +63,15 @@ runs unchanged locally (venv/container poll loop) and as a Snowpark stored proce
 - **python-confluent-kafka 2.2.0 is on the Snowflake Anaconda channel** (conda
   name `python-confluent-kafka`; PyPI name `confluent-kafka`). The proc uses the
   same Kafka client as the local runner. Python 3.11 pinned for this reason.
+- **Runtime pins must match the Snowflake Anaconda channel exactly.** The sproc
+  installs from that channel via `requirements.snowflake.txt`; `pyproject.toml`
+  / `uv.lock` must resolve to the same versions locally (upper-cap to the
+  channel max). `snowflake-connector-python` is a transitive runtime dep of
+  snowpark and is also capped in the `dev` group (for the
+  `[secure-local-storage]` extra). Verify with
+  `dev/scripts/check_snowflake_channel_versions.py` (also a pre-commit hook).
+  When the channel moves ahead: bump `requirements.snowflake.txt`, raise the
+  matching `<=` caps in `pyproject.toml`, then `uv lock`.
 - **Custom event table recommended (not the default).** A dedicated custom event
   table in the user's own database (telemetry routed via `ALTER ACCOUNT SET
   EVENT_TABLE ...`) is recommended. The default account event table
@@ -109,6 +119,9 @@ runs unchanged locally (venv/container poll loop) and as a Snowpark stored proce
 - **Python 3.11** (`requires-python >=3.11,<3.12`). Stored proc RUNTIME_VERSION
   3.11. Keep all shared modules 3.11-compatible.
 - **confluent-kafka==2.2.0** pinned to match the Snowflake channel version.
+- **Snowflake channel pin sync:** keep `requirements.snowflake.txt`,
+  `pyproject.toml` caps, and `uv.lock` aligned with the channel; run
+  `uv run dev/scripts/check_snowflake_channel_versions.py` (pre-commit enforces).
 - **opentelemetry-proto** is a dev-only dependency for conformance tests — never
   imported at runtime.
 - **Per-signal Kafka topics:** `otlp_logs`, `otlp_spans`, `otlp_metrics`.

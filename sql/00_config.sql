@@ -29,9 +29,8 @@ SET ET2OTLP_SCHEMA = 'KAFKA_EXPORT';        -- application schema (app objects o
 SET ET2OTLP_WH     = 'ET2OTLP_WH';          -- warehouse (local runner + task fallback)
 
 -- ---- Source event table (fully-qualified; may be a DIFFERENT db + schema) ---
--- Note: Using a custom (non-default) event table is HIGHLY recommended to avoid
--- granting over-privileged access (e.g. TRUNCATE) to the runtime role. See
--- ../docs/deploy-snowfake.md for more details.
+--  See ../docs/deploy-snowflake.md for the implications of using a custom
+--  event table vs. the Snowflake-default event table.
 SET ET2OTLP_EVENT_TABLE = 'INFRA.TELEMETRY.EVENTS';   -- <<< CHANGE to your EXISTING event table FQN
 
 -- Derive the event table's db + schema (for the cross-db USAGE grants in 05_common_setup.sql).
@@ -39,14 +38,15 @@ SET ET2OTLP_ET_DB     = SPLIT_PART($ET2OTLP_EVENT_TABLE, '.', 1);
 SET ET2OTLP_ET_SCHEMA = SPLIT_PART($ET2OTLP_EVENT_TABLE, '.', 1) || '.' || SPLIT_PART($ET2OTLP_EVENT_TABLE, '.', 2);
 
 -- ---- App objects (fully qualified, derived from the APP db/schema) ----------
-SET ET2OTLP_DB_SCHEMA   = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA;
-SET ET2OTLP_STREAM      = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.EVENTS_STREAM';
-SET ET2OTLP_AUDIT       = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.EVENTS_KAFKA_AUDIT';
-SET ET2OTLP_STAGE       = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.ET2OTLP_DEPLOY';
-SET ET2OTLP_PROC        = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.PUSH_STREAM_TO_KAFKA';
-SET ET2OTLP_TASK        = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.PUSH_TO_KAFKA_TASK';
-SET ET2OTLP_NET_RULE    = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.KAFKA_EGRESS_RULE';
-SET ET2OTLP_SECRET      = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.KAFKA_SASL_SECRET';   -- SASL only
+SET ET2OTLP_DB_SCHEMA     = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA;
+SET ET2OTLP_STREAM        = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.EVENTS_STREAM';
+SET ET2OTLP_AUDIT         = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.EVENTS_KAFKA_AUDIT';
+SET ET2OTLP_STAGE         = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.ET2OTLP_DEPLOY';
+SET ET2OTLP_PROC          = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.PUSH_STREAM_TO_KAFKA';
+SET ET2OTLP_TASK          = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.PUSH_TO_KAFKA_TASK';
+SET ET2OTLP_SECRET        = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.KAFKA_SASL_SECRET';   -- SASL only
+SET ET2OTLP_NET_RULE      = $ET2OTLP_DB || '.' || $ET2OTLP_SCHEMA || '.KAFKA_EGRESS_RULE';
+SET ET2OTLP_NET_RULE_TYPE = 'HOST_PORT'; -- HOST_PORT for public Kafka, PRIVATE_HOST_PORT for PrivateLink
 
 -- ---- Account-level objects -------------------------------------------------
 SET ET2OTLP_EAI = 'ET2OTLP_KAFKA_EAI';         -- external access integration
@@ -62,15 +62,23 @@ SET ET2OTLP_SVC_USER        = 'ET2OTLP_SVC';             -- service account user
 
 -- The local runner uses ET2OTLP_SVC_USER to auth to Snowflake. By default we
 -- use a keypair, however you can optionally disable this and use WIF/OAuth/etc instead.
--- Generate a key pair (see config/connections.toml.example) and paste the
+-- Generate a key pair (see dev/connections.toml.example) and paste the
 -- public key body (single line, no PEM header/footer) here.
 SET RSA_PUBLIC_KEY_MATERIAL = '';
 
 -- ---- Kafka (baked into the task's CALL; local runner uses env instead) -----
+-- If accessing Kafka via PrivateLink, use Privatelink NLB URLs for ET2OTLP_KAFKA_BOOTSTRAP
 SET ET2OTLP_KAFKA_BOOTSTRAP = 'broker1.kafka.tld:9093,broker2.kafka.tld:9093';
 SET ET2OTLP_TOPIC_PREFIX    = '';
 SET ET2OTLP_SECURITY        = 'SASL_SSL';        -- PLAINTEXT | SASL_SSL | SSL (default SASL_SSL; PLAINTEXT is local-dev only)
 SET ET2OTLP_SASL_MECHANISM  = 'SCRAM-SHA-512';   -- e.g. SCRAM-SHA-512 (SASL only). Use '' for PLAINTEXT.
+
+-- Optional JSON passed as the proc's 7th arg (dev/tuning — no rebuild to change).
+-- Keys: ssl_insecure, kafka_debug, client_id, ssl_ca_location, ssl_certificate_location,
+--       ssl_key_location, ssl_key_password. Do NOT put SASL passwords here (use SECRET).
+SET ET2OTLP_OPTIONS = '{}';
+-- Dev example (MSK via NLB — never use ssl_insecure in prod):
+-- SET ET2OTLP_OPTIONS = '{"ssl_insecure":true,"kafka_debug":"broker,security,protocol"}';
 
 -- WARNING! SASL credentials are deliberately NOT stored here to avoid
 -- being stored in QUERY_HISTORY as plain text. Instead, you must supply
@@ -80,11 +88,3 @@ SET ET2OTLP_SASL_MECHANISM  = 'SCRAM-SHA-512';   -- e.g. SCRAM-SHA-512 (SASL onl
 SELECT $ET2OTLP_EVENT_TABLE AS event_table, $ET2OTLP_ET_DB AS et_db, $ET2OTLP_ET_SCHEMA AS et_schema,
        $ET2OTLP_STREAM AS stream, $ET2OTLP_AUDIT AS audit, $ET2OTLP_PROC AS proc,
        $ET2OTLP_ADMIN_RL AS admin_role, $ET2OTLP_SVC_RL AS svc_role;
-
--- -- ---- Development-only variables --------------------------------------------
--- -- Dev telemetry generator (50_dev_telemetry_gen.sql).
--- SET ET2OTLP_DEV_LOG_LEVEL       = 'INFO';     -- LOG severities captured (INFO..FATAL)
--- SET ET2OTLP_DEV_METRIC_LEVEL    = 'ALL';      -- auto CPU/memory METRIC rows during proc runs
--- SET ET2OTLP_DEV_TRACE_LEVEL     = 'ALWAYS';   -- SPAN + SPAN_EVENT capture
--- SET ET2OTLP_DEV_LOG_EVENT_LEVEL = 'INFO';     -- RECORD_TYPE=EVENT rows (task execution status)
--- SET ET2OTLP_DEV_ITERATIONS      = 3;          -- rows the generator proc emits per run

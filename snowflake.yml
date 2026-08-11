@@ -32,7 +32,7 @@ entities:
       database: ET2OTLP
       schema: KAFKA_EXPORT
     handler: et2otlp.entrypoints.sproc_handler.main
-    runtime: "3.11"   # required by python-confluent-kafka 2.2.0 (latest on the Snowflake channel)
+    runtime: "3.11"                 # required by python-confluent-kafka 2.2.0 (latest on the Snowflake channel)
     returns: string
     signature:
       - name: bootstrap_servers
@@ -46,13 +46,16 @@ entities:
         default: ""
       - name: security_protocol
         type: string
-        default: "SASL_SSL"          # secure by default; pass PLAINTEXT only for a local/dev broker
+        default: "SASL_SSL"         # secure by default; pass PLAINTEXT only for a local/dev broker
       - name: sasl_mechanism
         type: string
         default: ""
+      - name: options
+        type: string
+        default: "{}"               # JSON object: ssl_insecure, kafka_debug, client_id, ssl_* (dev/tuning)
     external_access_integrations:
       - ET2OTLP_KAFKA_EAI
-    secrets:                         # required for the SASL_SSL default (handler reads 'kafka_cred')
+    secrets:                        # required for the SASL_SSL default (handler reads 'kafka_cred')
       kafka_cred: ET2OTLP.KAFKA_EXPORT.KAFKA_SASL_SECRET
     meta:
       use_mixins:

@@ -3,8 +3,11 @@
 
 
 # This file uses Snowflake Anaconda channel names (NOT PyPI names)
-# (e.g. python-confluent-kafka instead of confluent-kafla)
-# It must be kept in sync MANUALLY with pyproject.toml
+# (e.g. python-confluent-kafka instead of confluent-kafka).
+# It must be kept in sync MANUALLY with pyproject.toml. Run
+#   uv run dev/scripts/check_snowflake_channel_versions.py
+# to verify these pins still match the Snowflake Anaconda channel.
 python-confluent-kafka==2.2.0
-snowflake-snowpark-python==1.52.0
+snowflake-snowpark-python==1.53.0
+snowflake-connector-python==4.6.0
 snowflake-telemetry-python==0.8.0

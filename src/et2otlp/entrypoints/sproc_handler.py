@@ -13,6 +13,9 @@ The proc is invoked by a Task gated on ``SYSTEM$STREAM_HAS_DATA``, so each call
 drains the current stream delta exactly once. Kafka egress goes through the
 External Access Integration attached at CREATE PROCEDURE time.
 
+Optional dev/tuning knobs (``ssl_insecure``, ``kafka_debug``, mTLS paths) live in
+the ``options`` JSON parameter — see ``sproc_options`` — not as top-level args.
+
 Instrumentation: the handler emits its own telemetry to the account's event
 table via standard ``logging`` (captured when LOG_LEVEL is set) and
 ``snowflake.telemetry`` span attributes + events (captured when TRACE_LEVEL is
@@ -26,8 +29,15 @@ import logging
 from typing import Any
 
 from ..config import Config
+from ..logging_config import redact_producer_config
 from ..pipeline import RunSummary, run_once
-from ..sinks.kafka import KafkaOtlpProducer, KafkaSecurity, KafkaSinkConfig
+from ..sinks.kafka import (
+    KafkaOtlpProducer,
+    KafkaSecurity,
+    KafkaSinkConfig,
+    build_producer_config,
+)
+from ..sproc_options import apply_sproc_options
 
 logger = logging.getLogger("et2otlp.sproc")
 
@@ -78,29 +88,53 @@ def main(
     topic_prefix: str = "",
     security_protocol: str = "SASL_SSL",
     sasl_mechanism: str = "",
+    options: str = "{}",
 ) -> str:
     """Drain the event-table stream to Kafka as OTLP JSON. Returns a summary."""
-    logger.info("et2otlp drain starting: stream=%s", stream_name)
+    logger.info(
+        "et2otlp drain starting: stream=%s bootstrap=%s security=%s options=%s",
+        stream_name,
+        bootstrap_servers,
+        security_protocol,
+        options,
+    )
     _set_span_attr("et2otlp.stream", stream_name)
+    _set_span_attr("et2otlp.kafka.bootstrap", bootstrap_servers)
 
     if security_protocol.upper().startswith("SASL"):
         security = _load_sasl_security(security_protocol, sasl_mechanism)
+        logger.debug("loaded SASL credentials from bound secret; mechanism=%s", sasl_mechanism)
     else:
         security = KafkaSecurity(security_protocol=security_protocol)
+
+    tune = apply_sproc_options(security, options)
 
     cfg = Config.from_params(stream=stream_name, audit_table=audit_table)
     kafka_cfg = KafkaSinkConfig.from_params(
         kafka_bootstrap_servers=bootstrap_servers,
         topic_prefix=topic_prefix,
-        security=security,
+        security=tune.security,
+        client_id=tune.client_id,
+        kafka_debug=tune.kafka_debug,
+    )
+    logger.debug(
+        "kafka config: client_id=%s topic_prefix=%r ssl_insecure=%s kafka_debug=%s producer=%s",
+        kafka_cfg.client_id,
+        kafka_cfg.topic_prefix,
+        tune.security.ssl_insecure,
+        kafka_cfg.kafka_debug,
+        redact_producer_config(build_producer_config(kafka_cfg)),
     )
 
     producer = KafkaOtlpProducer(kafka_cfg)
     try:
         summary = run_once(session, cfg, producer)
     except Exception as exc:
-        logger.exception("et2otlp drain failed: %s", exc)
-        _add_event("et2otlp.drain_error", {"stream": stream_name, "error": str(exc)})
+        logger.exception("et2otlp drain failed (%s): %s", type(exc).__name__, exc)
+        _add_event(
+            "et2otlp.drain_error",
+            {"stream": stream_name, "error": str(exc), "error_type": type(exc).__name__},
+        )
         raise
     finally:
         producer.close()
@@ -147,5 +181,6 @@ if __name__ == "__main__":  # pragma: no cover
                 topic_prefix=os.environ.get("ET2OTLP_KAFKA_TOPIC_PREFIX", ""),
                 security_protocol=os.environ.get("ET2OTLP_KAFKA_SECURITY_PROTOCOL", "SASL_SSL"),
                 sasl_mechanism=os.environ.get("ET2OTLP_KAFKA_SASL_MECHANISM", ""),
+                options=os.environ.get("ET2OTLP_OPTIONS", "{}"),
             )
         )

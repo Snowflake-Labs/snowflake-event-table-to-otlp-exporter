@@ -22,7 +22,7 @@ USE SCHEMA IDENTIFIER($ET2OTLP_DB_SCHEMA);
 --     does not accept an arg-type suffix, so build the DDL as text.
 SET et2otlp_proc_grant_ddl =
   'GRANT USAGE ON PROCEDURE ' || $ET2OTLP_PROC ||
-  '(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) TO ROLE ' || $ET2OTLP_RUNTIME_AR;
+  '(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR) TO ROLE ' || $ET2OTLP_RUNTIME_AR;
 EXECUTE IMMEDIATE $et2otlp_proc_grant_ddl;
 
 -- 3) Manual smoke test (drains once; requires broker reachable via the EAI).
@@ -33,15 +33,17 @@ EXECUTE IMMEDIATE $et2otlp_proc_grant_ddl;
 --    Running it as ACCOUNTADMIN would mask a missing runtime grant.
 USE ROLE IDENTIFIER($ET2OTLP_SVC_RL);
 USE WAREHOUSE IDENTIFIER($ET2OTLP_WH);
-SET et2otlp_proc_call =
+SET et2otlp_proc_call = (SELECT
   'CALL ' || $ET2OTLP_PROC || '('
   || '''' || $ET2OTLP_KAFKA_BOOTSTRAP || ''', '
   || '''' || $ET2OTLP_STREAM || ''', '
   || '''' || $ET2OTLP_AUDIT || ''', '
   || '''' || $ET2OTLP_TOPIC_PREFIX || ''', '
   || '''' || $ET2OTLP_SECURITY || ''', '
-  || '''' || $ET2OTLP_SASL_MECHANISM || ''')';
+  || '''' || $ET2OTLP_SASL_MECHANISM || ''', '
+  || '''' || REPLACE($ET2OTLP_OPTIONS, '''', '''''') || ''')');
 EXECUTE IMMEDIATE $et2otlp_proc_call;
+
 -- Returns e.g. {"consumed": 12, "produced_documents": 3,
 --               "processed_by_type": {"LOG": 12}, "skipped_by_type": {}}
 -- =============================================================================
@@ -74,9 +76,7 @@ USE ROLE IDENTIFIER($ET2OTLP_SVC_RL);
 USE SCHEMA IDENTIFIER($ET2OTLP_DB_SCHEMA);
 
 -- Create the task (serverless compute via USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE).
--- Built as a string then run with EXECUTE IMMEDIATE so the object names are baked
--- in as literals (session variables are not available when the task later runs).
-SET et2otlp_task_ddl =
+SET et2otlp_task_ddl = (SELECT
   'CREATE OR REPLACE TASK ' || $ET2OTLP_TASK ||
   ' SCHEDULE = ''1 MINUTE''' ||
   ' USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = ''XSMALL''' ||
@@ -87,22 +87,12 @@ SET et2otlp_task_ddl =
     || '''' || $ET2OTLP_AUDIT || ''', '
     || '''' || $ET2OTLP_TOPIC_PREFIX || ''', '
     || '''' || $ET2OTLP_SECURITY || ''', '
-    || '''' || $ET2OTLP_SASL_MECHANISM || ''')';   -- mechanism required for the SASL_SSL default
+    || '''' || $ET2OTLP_SASL_MECHANISM || ''', '
+    || '''' || REPLACE($ET2OTLP_OPTIONS, '''', '''''') || ''')');   -- mechanism required for the SASL_SSL default
 EXECUTE IMMEDIATE $et2otlp_task_ddl;
 
 -- Tasks are created suspended; resume to start.
 ALTER TASK IDENTIFIER($ET2OTLP_TASK) RESUME;
 
--- Observe. (SHOW ... LIKE needs a string literal, so list the schema's tasks
--- instead; the schema is dedicated to this pipeline.)
+-- Show all tasks in the schema.
 SHOW TASKS IN SCHEMA IDENTIFIER($ET2OTLP_DB_SCHEMA);
--- SELECT * FROM TABLE(INFORMATION_SCHEMA.TASK_HISTORY(TASK_NAME => 'PUSH_TO_KAFKA_TASK'))
---   ORDER BY SCHEDULED_TIME DESC LIMIT 20;
-
--- -----------------------------------------------------------------------------
--- Near real-time variant (event-driven): drop the SCHEDULE line so the task
--- fires within seconds whenever the stream has data. Keep the WHEN clause.
--- Costs more for bursty/high-frequency streams (smaller Kafka batches, more task
--- startups); prefer the 1-minute schedule above when data is high-frequency,
--- since the tick batches records and amortizes task + producer startup cost.
--- =============================================================================
